@@ -2502,3 +2502,14 @@ h1.nightmare, h1.easy {
 
   &:hover { color: #999; }
 }
+
+// Marks the Free to Choose List (optional errata) version of a card.
+.label-ftcl {
+  background-color: #6f5499;
+  font-size: 65%;
+  font-weight: 600;
+  letter-spacing: .03em;
+  padding: .15em .45em;
+  vertical-align: middle;
+  cursor: default;
+}

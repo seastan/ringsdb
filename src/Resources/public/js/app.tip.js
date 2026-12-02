@@ -20,6 +20,10 @@
                 content += '<div class="text-muted"><small>This card was errata\'d</small></div>';
             }
 
+            if (card.errata_of_code) {
+                content += '<div class="text-muted"><small><span class="label label-ftcl">FTCL</span> Free to Choose List version of ' + card.errata_of_name + '</small></div>';
+            }
+
             content += '<div class="card-text">' + app.format.text(card) + '</div>'
 			+ '<span class="card-sphere">' + app.format.sphere(card) + '</span>';
 		} else {

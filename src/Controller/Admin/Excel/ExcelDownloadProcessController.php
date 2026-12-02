@@ -83,9 +83,15 @@ class ExcelDownloadProcessController extends AbstractController
             $col_index = 1;
             foreach ($associationMappings as $fieldName => $associationMapping) {
                 if ($associationMapping['isOwningSide']) {
+                    $phpCell = $phpActiveSheet->getCell([$col_index++, $row_index + 2]);
+                    if ('errataOf' === $fieldName) {
+                        // The original card shares this one's name: identify it by its code.
+                        $phpCell->setValueExplicit($card->getErrataOf()?->getCode() ?? '', DataType::TYPE_STRING);
+                        continue;
+                    }
+
                     $getter = str_replace(' ', '', ucwords(str_replace('_', ' ', "get_{$fieldName}")));
                     $value = $card->{$getter}() ? $card->{$getter}()->getName() : '';
-                    $phpCell = $phpActiveSheet->getCell([$col_index++, $row_index + 2]);
                     $phpCell->setValue($value);
                 }
             }

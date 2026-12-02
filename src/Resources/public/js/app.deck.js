@@ -12,7 +12,7 @@
     var freeze_comments;
 
     var header_tpl = _.template('<h5><span class="icon icon-<%= code %>"></span> <%= name %> (<%= quantity %>)</h5>');
-    var card_line_tpl = _.template('<span class="icon icon-<%= card.type_code %> fg-<%= card.sphere_code %>"></span> <a href="<%= card.url %>" class="card card-tip fg-<%= card.sphere_code %>" data-toggle="modal" data-remote="false" data-target="#cardModal" data-code="<%= card.code %>"><%= card.name %></a>');
+    var card_line_tpl = _.template('<span class="icon icon-<%= card.type_code %> fg-<%= card.sphere_code %>"></span> <a href="<%= card.url %>" class="card card-tip fg-<%= card.sphere_code %>" data-toggle="modal" data-remote="false" data-target="#cardModal" data-code="<%= card.code %>"><%= card.name %></a><% if (card.errata_of_code) { %> <span class="label label-ftcl" title="Free to Choose List version">FTCL</span><% } %>');
     var layouts = {};
     var display_full_pack_info = false;
     var use_pack_code = false;
@@ -50,6 +50,7 @@
         too_many_heroes: "Contains too many heroes",
         too_few_heroes: "Contains too few heroes",
         too_many_copies: "Contains too many copies of a card (by title)",
+        mixed_card_versions: "Contains both the original and the Free to Choose List version of a card",
         invalid_for_tournament_play: "Invalid for tournament play for having less than 50 cards",
         duplicated_unique_heroes: "More than one hero with the same unique name",
         too_few_cards: "Contains too few cards",
@@ -708,11 +709,35 @@
             return 'too_many_copies';
         }
 
+        if (!_.isEmpty(deck.get_mixed_card_versions())) {
+            return 'mixed_card_versions';
+        }
+
 
         // no invalid card
         if (deck.get_invalid_cards().length > 0) {
             return 'invalid_cards';
         }
+    };
+
+    /**
+     * The cards used in more than one version (the original and its optional
+     * errata/FTCL version), as lane code => the codes of its versions in the deck.
+     * A deck picks one version per card.
+     * @memberOf deck
+     */
+    deck.get_mixed_card_versions = function() {
+        var versions = _.groupBy(deck.get_cards(), function(card) {
+            return card.errata_of_code || card.code;
+        });
+        var mixed = {};
+        _.each(versions, function(cards, lane_code) {
+            var codes = _.uniq(_.pluck(cards, 'code'));
+            if (codes.length > 1) {
+                mixed[lane_code] = codes;
+            }
+        });
+        return mixed;
     };
 
     deck.get_invalid_cards = function() {

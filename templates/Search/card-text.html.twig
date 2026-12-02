@@ -1,2 +1,4 @@
 {% if card.has_errata %}<div class="text-muted"><small>This card was errata'd</small></div>{% endif %}
+{% if card.errata_of_code is defined %}<div class="text-muted"><small><span class="label label-ftcl">FTCL</span> Free to Choose List version of <a href="{{ path('cards_zoom', {'card_code': card.errata_of_code}) }}">{{ card.errata_of_name }}</a></small></div>{% endif %}
+{% for version in card.errata_versions|default([]) %}<div class="text-muted"><small><span class="label label-ftcl">FTCL</span> Optional <a href="{{ path('cards_zoom', {'card_code': version.code}) }}">Free to Choose List version</a> available</small></div>{% endfor %}
 <div class="card-text">{{ card.text | raw }}</div>

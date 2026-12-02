@@ -7,6 +7,8 @@ namespace App\Form;
 use App\Entity\Card;
 use App\Entity\Sphere;
 use App\Entity\Type;
+use App\Repository\CardRepository;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -42,6 +44,17 @@ class CardType extends AbstractType
             ->add('quest')
             ->add('is_unique', CheckboxType::class, ['required' => false])
             ->add('has_errata', CheckboxType::class, ['required' => false])
+            ->add('errata_of', EntityType::class, [
+                'class' => Card::class,
+                'label' => 'Optional errata (FTCL) version of',
+                'required' => false,
+                'placeholder' => '(none: this is an original card)',
+                'query_builder' => static fn (CardRepository $repository): QueryBuilder => $repository->createQueryBuilder('c')
+                    ->where('c.errataOf IS NULL')
+                    ->orderBy('c.name', 'ASC')
+                    ->addOrderBy('c.code', 'ASC'),
+                'choice_label' => static fn (Card $card): string => $card->getName().' ('.$card->getCode().')',
+            ])
             ->add('file', FileType::class, ['label' => 'Image File', 'mapped' => false, 'required' => false]);
     }
 

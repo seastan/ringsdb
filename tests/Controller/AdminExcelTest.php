@@ -27,7 +27,7 @@ class AdminExcelTest extends WebTestCase
 
     private KernelBrowser $client;
 
-    public const HEADER = ['type', 'sphere', 'position', 'code', 'name', 'traits', 'text', 'flavor', 'isUnique', 'cost', 'threat',
+    public const HEADER = ['type', 'sphere', 'errataOf', 'position', 'code', 'name', 'traits', 'text', 'flavor', 'isUnique', 'cost', 'threat',
         'willpower', 'attack', 'defense', 'health', 'victory', 'quest', 'deckLimit', 'hasErrata'];
 
     private int $maxCardId;
@@ -148,15 +148,17 @@ class AdminExcelTest extends WebTestCase
         $this->assertSame('text/vnd.ms-excel; charset=utf-8', $client->getResponse()->headers->get('Content-Type'));
         $this->assertSame('attachment; filename=coreset.xlsx', $client->getResponse()->headers->get('Content-Disposition'));
         $rows = $this->rows($file);
-        // the associations (by name) then the fields of Card, except id and dates; one row per card
+        // the associations (by name; errataOf by code) then the fields of Card, except id and dates;
+        // one row per card
         $this->assertSame(self::HEADER, $rows[0]);
         $this->assertCount(1 + count($this->coreCards), $rows);
         $this->assertSame(['Hero', 'Leadership'], array_slice($rows[1], 0, 2));
-        $this->assertSame(['01001', 'Aragorn', 'Dúnedain. Noble. Ranger.'], array_slice($rows[1], 3, 3));
+        $this->assertNull($rows[1][2]); // not an errata version
+        $this->assertSame(['01001', 'Aragorn', 'Dúnedain. Noble. Ranger.'], array_slice($rows[1], 4, 3));
         // whole numbers are read back as ints (floats with PHPExcel); booleans are "1" or empty,
         // null values are empty
-        $this->assertSame([1, null, 12, 2, 3, 2, 5, null, null, 1, null], array_slice($rows[1], 8));
-        $this->assertSame(1, $rows[1][2]);
+        $this->assertSame([1, null, 12, 2, 3, 2, 5, null, null, 1, null], array_slice($rows[1], 9));
+        $this->assertSame(1, $rows[1][3]);
     }
 
     public function testDownloadAllCards(): void
@@ -192,7 +194,8 @@ class AdminExcelTest extends WebTestCase
 
     /**
      * The sample is a download of the Core Set made in production: it is read like a download of
-     * the test database (the same 7 cards "changed" by their line endings).
+     * the test database (the same 7 cards "changed" by their line endings). It predates the
+     * errataOf column: a file without it leaves the cards' errata links alone.
      */
     public function testUploadAProductionExport(): void
     {
@@ -200,7 +203,7 @@ class AdminExcelTest extends WebTestCase
         $file = self::temporaryFile('excel').'.xlsx';
         $this->files[] = $file;
         copy(__DIR__.'/../Resources/fixtures/import/core-set.xlsx', $file);
-        $this->assertSame(self::HEADER, $this->rows($file)[0]);
+        $this->assertSame(array_values(array_diff(self::HEADER, ['errataOf'])), $this->rows($file)[0]);
 
         [$response, $report] = $this->upload($client, $file);
         $this->assertSame('7 cards changed or added', $response);
@@ -226,6 +229,33 @@ class AdminExcelTest extends WebTestCase
             ['name' => 'PHPUnit Aragorn', 'cost' => '4', 'type' => 'Hero', 'sphere' => 'Tactics'],
             array_diff_key($this->fetchCard('01001'), ['text' => 0])
         );
+    }
+
+    /**
+     * errataOf names the original card of an optional errata (FTCL) version by code, as the
+     * versions share a name; an empty cell makes the card an original again.
+     */
+    public function testUploadErrataOf(): void
+    {
+        $client = $this->createAdminClient();
+        $file = $this->download($client, 1);
+        $this->upload($client, $file);
+        $errataOf = fn () => $this->db()->fetchOne("SELECT o.code FROM card c LEFT JOIN card o ON o.id = c.errata_of_id WHERE c.code = '01002'");
+
+        // Théodred (row 3) as an errata version of Aragorn
+        $this->edit($file, [3 => ['errataOf' => '01001']]);
+        [$response, $report] = $this->upload($client, $file);
+        $this->assertSame('1 cards changed or added', $response);
+        $this->assertStringContainsString('association [errataOf] changed', $report);
+        $this->assertSame('01001', $errataOf());
+
+        [$response] = $this->upload($client, $file);
+        $this->assertSame('0 cards changed or added', $response);
+
+        $this->edit($file, [3 => ['errataOf' => '']]);
+        [$response] = $this->upload($client, $file);
+        $this->assertSame('1 cards changed or added', $response);
+        $this->assertNull($errataOf());
     }
 
     public function testUnknownCardsAreOnlyCreatedOnRequest(): void

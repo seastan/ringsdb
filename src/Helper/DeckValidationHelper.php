@@ -52,6 +52,10 @@ class DeckValidationHelper
             }
         }
 
+        if ([] !== $deck->getSlots()->getMixedCardVersions()) {
+            return 'mixed_card_versions';
+        }
+
         return null;
     }
 
@@ -66,6 +70,7 @@ class DeckValidationHelper
             'too_few_heroes' => 'Contains too few heroes',
             'too_few_cards' => 'Contains too few cards',
             'too_many_copies' => 'Contains too many copies of a card (by title)',
+            'mixed_card_versions' => 'Contains both the original and the Free to Choose List version of a card',
             'invalid_for_tournament_play' => 'Invalid for tournament play for having less than 50 cards',
             'duplicated_unique_heroes' => 'More than one hero with the same unique name',
             'invalid_cards' => 'Contains forbidden cards',

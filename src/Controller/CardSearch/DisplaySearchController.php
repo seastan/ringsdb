@@ -111,6 +111,16 @@ class DisplaySearchController extends AbstractController
 
                 if ($includeReviews) {
                     $cardinfo['reviews'] = $this->cardsData->getReviews($card);
+
+                    // Its optional errata (FTCL) versions, linked from its page. The link the
+                    // other way (errata_of_code) is in every card's info.
+                    $cardinfo['errata_versions'] = [];
+                    foreach ($card->getErrataVersions() as $version) {
+                        $cardinfo['errata_versions'][] = [
+                            'code' => $version->getCode(),
+                            'name' => $version->getName(),
+                        ];
+                    }
                 }
 
                 $cards[] = $cardinfo;

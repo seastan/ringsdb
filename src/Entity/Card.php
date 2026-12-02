@@ -156,12 +156,27 @@ class Card
     private $hasErrata = false;
 
     /**
+     * The card this one is an optional errata of (e.g. its Free to Choose List version). A deck
+     * may use either version of a card, never both.
+     */
+    #[ORM\ManyToOne(targetEntity: Card::class, inversedBy: 'errataVersions')]
+    #[ORM\JoinColumn(name: 'errata_of_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Card $errataOf = null;
+
+    /**
+     * @var Collection<int, Card>
+     */
+    #[ORM\OneToMany(targetEntity: Card::class, mappedBy: 'errataOf')]
+    private $errataVersions;
+
+    /**
      * Constructor.
      */
     public function __construct()
     {
         $this->reviews = new ArrayCollection();
         $this->printings = new ArrayCollection();
+        $this->errataVersions = new ArrayCollection();
         $this->dateCreation = new \DateTime();
         $this->dateUpdate = new \DateTime();
     }
@@ -717,5 +732,37 @@ class Card
     public function getHasErrata(): bool
     {
         return $this->hasErrata;
+    }
+
+    public function setErrataOf(?Card $errataOf = null): Card
+    {
+        $this->errataOf = $errataOf;
+
+        return $this;
+    }
+
+    public function getErrataOf(): ?Card
+    {
+        return $this->errataOf;
+    }
+
+    /**
+     * The optional errata versions of this card (e.g. its Free to Choose List version).
+     *
+     * @return Collection<int, Card>
+     */
+    public function getErrataVersions(): Collection
+    {
+        return $this->errataVersions;
+    }
+
+    /**
+     * The code of the card this one stands for in a deck: its original's code for an errata
+     * version, its own otherwise. Two cards with the same lane code are versions of one card, and
+     * a deck may use only one of them.
+     */
+    public function getLaneCode(): string
+    {
+        return $this->errataOf instanceof Card ? $this->errataOf->getCode() : $this->code;
     }
 }

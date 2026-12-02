@@ -459,8 +459,10 @@ class CardsData
                     continue;
                 }
 
-                $cardinfo[$fieldName.'_code'] = $associationEntity->getCode();
-                $cardinfo[$fieldName.'_name'] = $associationEntity->getName();
+                // errataOf => errata_of_code, like the fields below
+                $key = ltrim(strtolower((string) preg_replace('/[A-Z]/', '_$0', $fieldName)), '_');
+                $cardinfo[$key.'_code'] = $associationEntity->getCode();
+                $cardinfo[$key.'_name'] = $associationEntity->getName();
             }
         }
 

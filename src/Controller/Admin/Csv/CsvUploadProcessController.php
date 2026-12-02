@@ -224,7 +224,14 @@ class CsvUploadProcessController extends AbstractController
                 $getter = str_replace(' ', '', ucwords(str_replace('_', ' ', "get_{$colName}")));
                 $setter = str_replace(' ', '', ucwords(str_replace('_', ' ', "set_{$colName}")));
 
-                if (array_key_exists($colName, $cardAssocMappings)) {
+                if ('errataOf' === $colName) {
+                    // The original card of an errata (FTCL) version, by code: it shares the name.
+                    $errataOf = $cardRepo->findErrataOriginal($value);
+                    if ($cardEntity->getErrataOf() !== $errataOf) {
+                        $changed = true;
+                        $cardEntity->setErrataOf($errataOf);
+                    }
+                } elseif (array_key_exists($colName, $cardAssocMappings)) {
                     // Association field on Card (type, sphere).
                     $associationMapping = $cardAssocMappings[$colName];
                     /** @var class-string<Type|Sphere> $targetEntity */

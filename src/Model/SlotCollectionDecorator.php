@@ -271,6 +271,30 @@ class SlotCollectionDecorator implements SlotCollectionInterface
         return $copiesAndDeckLimit;
     }
 
+    /**
+     * The cards used in more than one version: the original and its optional errata (FTCL)
+     * version. A deck picks one version per card.
+     *
+     * @return array<string, list<string>> lane code => the codes of its versions in the deck
+     */
+    public function getMixedCardVersions(): array
+    {
+        $versions = [];
+        foreach ($this->slots as $slot) {
+            $card = $slot->getCard();
+            $versions[$card->getLaneCode()][$card->getCode()] = true;
+        }
+
+        $mixed = [];
+        foreach ($versions as $laneCode => $codes) {
+            if (count($codes) > 1) {
+                $mixed[(string) $laneCode] = array_map(strval(...), array_keys($codes));
+            }
+        }
+
+        return $mixed;
+    }
+
     public function getSlots(): Collection
     {
         return $this->slots;
